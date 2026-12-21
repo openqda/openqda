@@ -121,7 +121,10 @@ import { useCodes } from '../../domain/codes/useCodes.js';
 import { useRange } from './useRange.js';
 import { useSelections } from './selections/useSelections.js';
 import { useCodingEditor } from './useCodingEditor.js';
-import { useContextMenu } from './contextMenu/useContextMenu.js';
+import {
+  getContextMenuBounds,
+  useContextMenu,
+} from './contextMenu/useContextMenu.js';
 import { ArrowPathIcon } from '@heroicons/vue/20/solid';
 import Headline1 from '../../Components/layout/Headline1.vue';
 import { asyncTimeout } from '../../utils/asyncTimeout.js';
@@ -398,56 +401,13 @@ const showContextMenu = (event) => {
   const hm = quillInstance.getModule('highlight');
   hm.current({ index: lowest, length: highest - lowest });
 
-  // use bounding rect to safely place the menu
-  // const rect = quillInstance.getBounds(lowest, highest - lowest);
-
-  const contextMenuElement = document.getElementById('contextMenu');
-
-  const windowHeight = window.innerHeight;
-  const windowWidth = window.innerWidth;
-
-  let menuWidth = windowWidth / 4;
-  if (menuWidth <= 400) menuWidth = windowWidth;
-
-  let mouseX = event.clientX;
-  if (mouseX < menuWidth / 2) mouseX = menuWidth / 2;
-
-  let menuX = mouseX - menuWidth / 2;
-  const offsetX = windowWidth - (mouseX + menuWidth / 2);
-  if (offsetX < 0) menuX += offsetX;
-
-  // contextMenuElement.style.left = `${menuX}px`;
-  // contextMenuElement.style.width = `${menuWidth}px`;
-  // contextMenuElement.style.maxHeight = `${windowHeight / 3}px`;
-  // contextMenuElement.classList.remove('hidden');
-  //
-  // // Force a slight layout update so we can measure the contextMenu's dimensions
-  contextMenuElement.offsetHeight;
-  let offsetY;
-
-  if (isMobile) {
-    offsetY = event.target?.dataset?.y || 0;
-  } else {
-    offsetY =
-      event.clientY + contextMenuElement.offsetHeight > windowHeight
-        ? windowHeight - contextMenuElement.offsetHeight
-        : event.clientY + 20;
-  }
-
-  //
-  // if (event.clientY + contextMenuElement.offsetHeight > windowHeight) {
-  //   // If the context menu would go out of bounds, adjust its top position
-  //   contextMenuElement.style.top = `${windowHeight - contextMenuElement.offsetHeight}px`;
-  // } else {
-  //   contextMenuElement.style.top = `${event.clientY + 20}px`;
-  // }
-
-  contextMenu.open(null, {
-    left: menuX,
-    top: offsetY,
-    width: menuWidth,
-    maxHeight: windowHeight < 720 ? windowHeight / 1.5 : windowHeight / 3,
+  const bounds = getContextMenuBounds({
+    x: event.clientX,
+    y: isMobile ? Number(event.target?.dataset?.y) || 0 : event.clientY + 20,
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
   });
+  contextMenu.open(null, bounds);
 };
 
 const contextMenuClosed = () => {
