@@ -63,7 +63,7 @@
           :editable="true"
           :codebook="codebook"
           :codes="codes.filter((code) => code.codebook === codebook.id)"
-          v-if="codesView === 'codes'"
+          v-if="codingInitialized && codesView === 'codes'"
         />
         <FilesList
           v-if="codesView === 'sources' && sourceDocuments?.length"
@@ -91,6 +91,7 @@
     <template #main>
       <div v-if="$props.source" class="relative">
         <CodingEditor
+          v-if="codingInitialized"
           :blocked="sorting"
           :project="{ id: props.projectId }"
           :source="$props.source"
@@ -222,7 +223,6 @@ import DeleteDialog from '../dialogs/DeleteDialog.vue';
 import { useSelections } from './coding/selections/useSelections.js';
 import FilesList from '../Components/files/FilesList.vue';
 import { router } from '@inertiajs/vue3';
-import { asyncTimeout } from '../utils/asyncTimeout.js';
 import ActivityIndicator from '../Components/ActivityIndicator.vue';
 import { attemptAsync } from '../Components/notification/attemptAsync.js';
 import { useCleanup } from './coding/cleanup/useCleanup.js';
@@ -405,7 +405,6 @@ onMounted(async () => {
 
   if (props.source) {
     onSourceSelected(props.source);
-    await asyncTimeout(100);
   }
 
   const result = await attemptAsync(() => initCoding());

@@ -32,7 +32,7 @@ class CodeStore extends AbstractStore {
     return codes;
   }
 
-  init(docs, { notes = [], preferences }) {
+  init(docs, { notes = [], preferences, hiddenCodebooks = new Set() }) {
     const codeList = [];
     const toClean = [];
     const notesByCodeId = {};
@@ -68,7 +68,8 @@ class CodeStore extends AbstractStore {
           } else {
             const prefActive =
               preferences?.[code.codebook]?.visibility?.[code.id];
-            code.active = prefActive ?? true;
+            code.active =
+              !hiddenCodebooks.has(code.codebook) && (prefActive ?? true);
             code.parent = parent;
             code.order = getOrder(code.codebook);
             code.order = getOrder(code.codebook);

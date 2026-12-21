@@ -1,5 +1,5 @@
-import { usePage } from '@inertiajs/vue3';
-import { computed, reactive, toRaw, toRefs } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, reactive, toRaw, toRefs } from 'vue';
 import { Codebooks } from '../codebooks/Codebooks.js';
 import { Codes } from './Codes.js';
 import { Selections } from '../../Pages/coding/selections/Selections.js';
@@ -8,6 +8,9 @@ import { createCodeSchema } from './createCodeSchema.js';
 import { Preferences } from '../user/Preferences.js';
 import { Notes } from '../notes/NoteStore.js';
 import { useUsers } from '../teams/useUsers.js';
+
+const codingHistoryKey = 'openqda:coding-source';
+const initializedCodeStores = new WeakSet();
 
 const state = reactive({
   details: {}, // code ids
@@ -35,7 +38,29 @@ export const useCodes = () => {
   const noteStore = Notes.by(key);
 
   const initCoding = async () => {
-    const initialSelections = source?.selections ?? [];
+    // Wait for Inertia to finish installing the current history entry.
+    await nextTick();
+    // Inertia restores older props on Back/Forward. Keep the state already
+    // loaded for that source, including edits made after those props arrived.
+    if (
+      router.restore(codingHistoryKey) === key &&
+      initializedCodeStores.has(codeStore)
+    ) {
+      return { added: [], clean: [] };
+    }
+
+    const initialCodes = structuredClone(toRaw(allCodes));
+    const initialSelections = structuredClone(toRaw(source?.selections ?? []));
+
+    // Each coding visit supplies a fresh server snapshot. Remove the cached
+    // selections before replacing the code objects they reference.
+    if (selectionStore.size.value) {
+      selectionStore.remove(...selectionStore.all().map(({ id }) => id));
+    }
+    if (codeStore.size.value) {
+      codeStore.remove(...codeStore.all().map(({ id }) => id));
+    }
+
     const results = { added: [], clean: [] };
     const toResults = (res) => {
       results.added.push(...res.added);
@@ -45,8 +70,18 @@ export const useCodes = () => {
     toResults(codebookStore.init(codebooks, notes));
 
     const codebookVisibility = toRaw(preferences?.project?.codebooks);
+    const hiddenCodebooks = new Set(
+      codebookStore
+        .all()
+        .filter((book) => !book.active)
+        .map(({ id }) => id)
+    );
     toResults(
-      codeStore.init(allCodes, { notes, preferences: codebookVisibility })
+      codeStore.init(initialCodes, {
+        notes,
+        preferences: codebookVisibility,
+        hiddenCodebooks,
+      })
     );
     toResults(
       selectionStore.init(initialSelections, notes, (id) => {
@@ -58,6 +93,8 @@ export const useCodes = () => {
       })
     );
     noteStore.init(notes, allUsers);
+    initializedCodeStores.add(codeStore);
+    router.remember(key, codingHistoryKey);
     return results;
   };
 

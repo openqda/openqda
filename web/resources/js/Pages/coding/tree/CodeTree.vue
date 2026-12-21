@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref, watch } from 'vue';
+import { inject, onBeforeUnmount, ref, watch } from 'vue';
 import { useCodes } from '../../../domain/codes/useCodes';
 import { useCodebookOrder } from '../../../domain/codebooks/useCodebookOrder';
 import { attemptAsync } from '../../../Components/notification/attemptAsync';
@@ -59,7 +59,7 @@ watch(
 );
 
 if (props.editable) {
-  observe('store/codes', {
+  const stopObserving = observe('store/codes', {
     added: (docs) => {
       docs.forEach((doc) => {
         if (doc.codebook === props.codebook.id && !doc.parent) {
@@ -78,6 +78,7 @@ if (props.editable) {
       });
     },
   });
+  onBeforeUnmount(stopObserving);
 }
 </script>
 
