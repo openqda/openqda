@@ -36,12 +36,7 @@ const emit = defineEmits([
 ]);
 
 const query = ref('');
-const toDeleteSize = ref(0);
-
-watch(toDelete, (entries) => {
-  const len = entries?.length;
-  toDeleteSize.value = len ?? 0;
-});
+const toDeleteSize = computed(() => toDelete.value?.length ?? 0);
 
 const selections = computed(() => {
   const list = toDelete.value ?? [];
@@ -114,12 +109,19 @@ const filteredCodes = computed(() => {
   return filterFn(codes.value);
 });
 
+const resetActions = () => {
+  reassign.value = null;
+  deleteTarget.value = null;
+  manageNotes.value = null;
+  query.value = '';
+};
+
+watch(toDelete, resetActions);
+
 const onClose = () => {
   if (isOpen.value) {
-    reassign.value = null;
+    resetActions();
     toDelete.value = null;
-    manageNotes.value = null;
-    query.value = '';
     close();
     emit('close');
   }
