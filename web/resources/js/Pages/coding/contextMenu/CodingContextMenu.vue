@@ -148,7 +148,7 @@ const createInVivo = () => {
     id="contextMenu"
     :class="
       cn(
-        'fixed p-3 z-50 bg-surface border-background border-4 max-h-screen mt-1 overflow-auto rounded-md shadow-lg overflow-y-scroll',
+        'fixed p-3 z-50 bg-surface border-background border-4 max-h-screen overflow-auto rounded-md shadow-lg overflow-y-scroll',
         !isOpen && 'hidden'
       )
     "

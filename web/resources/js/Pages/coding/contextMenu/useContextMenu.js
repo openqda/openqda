@@ -9,6 +9,25 @@ const state = reactive({
   maxHeight: 0,
 });
 
+export const getContextMenuBounds = ({
+  x,
+  y,
+  viewportWidth,
+  viewportHeight,
+}) => {
+  const quarterWidth = viewportWidth / 4;
+  const width = quarterWidth > 400 ? quarterWidth : viewportWidth;
+  const maxHeight =
+    viewportHeight < 720 ? viewportHeight / 1.5 : viewportHeight / 3;
+
+  return {
+    left: Math.max(0, Math.min(x - width / 2, viewportWidth - width)),
+    top: Math.max(0, Math.min(y, viewportHeight - maxHeight)),
+    width,
+    maxHeight,
+  };
+};
+
 export const useContextMenu = () => {
   const { openWith, isOpen, left, top, width, maxHeight } = toRefs(state);
 
