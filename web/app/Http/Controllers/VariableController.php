@@ -44,6 +44,8 @@ class VariableController extends Controller
             abort(404);
         }
 
+        abort_if(Variable::isTranscriptionMetadataName($variable->name), 403);
+
         $variable->fill($request->validated());
 
         $variable->save();
@@ -59,6 +61,8 @@ class VariableController extends Controller
         if ((string) $variable->project_id !== (string) $project->id) {
             abort(404);
         }
+
+        abort_if(Variable::isTranscriptionMetadataName($variable->name), 403);
 
         $variable->delete();
 

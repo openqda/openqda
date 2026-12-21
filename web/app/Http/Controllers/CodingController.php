@@ -166,7 +166,7 @@ class CodingController extends Controller
             'codebooks' => $codebooks,
             'allCodes' => $allCodes,
             'projectId' => $projectId,
-            'variables' => Variable::where('project_id', $projectId)->get(),
+            'variables' => Variable::where('project_id', $projectId)->withoutTranscriptionMetadata()->get(),
             'notes' => $notes,
         ]);
     }

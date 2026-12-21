@@ -66,7 +66,7 @@ class SourceController extends Controller
 
         return Inertia::render('PreparationPage', [
             'sources' => $this->fetchAndTransformSources($projectId),
-            'variables' => Variable::where('project_id', $projectId)->get(),
+            'variables' => Variable::where('project_id', $projectId)->withoutTranscriptionMetadata()->get(),
             'notes' => $notes,
             'projectId' => $projectId,
         ]);

@@ -115,6 +115,37 @@ class VariableControllerTest extends TestCase
         ]);
     }
 
+    public function test_users_cannot_edit_transcription_metadata()
+    {
+        $project = Project::factory()->create([
+            'creating_user_id' => $this->user->id,
+        ]);
+        $source = Source::factory()->create([
+            'project_id' => $project->id,
+            'creating_user_id' => $this->user->id,
+        ]);
+        $variable = $this->createVariable($project, $source, [
+            'name' => 'transcription_job_status',
+            'text_value' => 'processing',
+        ]);
+        $params = ['project' => $project, 'variable' => $variable];
+
+        $this->putJson(route('variables.update', $params), ['text_value' => 'failed'])
+            ->assertForbidden();
+        $this->deleteJson(route('variables.destroy', $params))->assertForbidden();
+
+        $this->assertDatabaseHas('variables', [
+            'id' => $variable->id,
+            'text_value' => 'processing',
+        ]);
+        $this->postJson(route('variables.store', $project), [
+            'source_id' => $source->id,
+            'name' => 'ATRAIN_LENGTH',
+            'type_of_variable' => 'integer',
+            'integer_value' => 42,
+        ])->assertUnprocessable()->assertJsonValidationErrors('name');
+    }
+
     public function test_show_returns_variable()
     {
         $project = Project::factory()->create([
