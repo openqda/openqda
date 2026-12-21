@@ -40,7 +40,13 @@ export const useSelections = () => {
     if (response.status >= 400) throw new Error(response.data.message);
 
     // Code creation can pass a raw object, and a source refresh can replace it.
-    const storedCode = codeStore.entry(code.id);
+    let storedCode;
+    try {
+      storedCode = codeStore.entry(code.id);
+    } catch {
+      // A successful save can outlive the code's presence in this store.
+      storedCode = code;
+    }
     const selection = {
       id: response.data.selection.id,
       start,

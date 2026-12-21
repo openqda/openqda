@@ -126,4 +126,29 @@ describe('adding a selection to a code', () => {
     expect(codes.entry(codeId).text.map(({ id }) => id)).toEqual([selectionId]);
     expect(Selections.by(key).size.value).toBe(1);
   });
+  it('keeps the successful selection when its code leaves the store', async () => {
+    let completeSave;
+    vi.mocked(request).mockImplementationOnce(
+      () => new Promise((resolve) => (completeSave = resolve))
+    );
+    const key = projectId + '-' + sourceId;
+    const codes = Codes.by(key);
+    const original = { id: codeId, text: [] };
+    codes.add(original);
+    const pending = useSelections().createSelection({
+      code: original,
+      index: 0,
+      length: 9,
+      text: 'Synthetic',
+    });
+
+    codes.remove(codeId);
+    completeSave(savedSelection);
+    const selection = await pending;
+
+    expect(selection.code).toBe(original);
+    expect(original.text).toEqual([selection]);
+    expect(Selections.by(key).entry(selectionId).text).toBe('Synthetic');
+    expect(codes.size.value).toBe(0);
+  });
 });
