@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Project;
+use App\Models\Variable;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -43,6 +45,11 @@ class StoreVariableRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && Variable::isTranscriptionMetadataName($value)) {
+                        $fail('This name is reserved for transcription metadata.');
+                    }
+                },
                 Rule::unique('variables', 'name')
                     ->where('project_id', (string) $projectId)
                     ->where('source_id', $this->input('source_id')),

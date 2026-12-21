@@ -66,6 +66,44 @@ class SourceControllerTest extends TestCase
         );
     }
 
+    public function test_project_pages_only_list_research_variables()
+    {
+        $source = Source::factory()->create([
+            'project_id' => $this->project->id,
+            'creating_user_id' => $this->user->id,
+        ]);
+        foreach ([
+            'atrain_file_id' => 'fixture-audio',
+            'atrain_length' => '42',
+            'transcription_job_status' => 'processing',
+            'Interview phase' => 'Follow-up',
+        ] as $name => $value) {
+            Variable::create([
+                'project_id' => $this->project->id,
+                'source_id' => $source->id,
+                'name' => $name,
+                'type_of_variable' => 'text',
+                'text_value' => $value,
+            ]);
+        }
+
+        foreach ([
+            'source.index' => 'PreparationPage',
+            'coding.show' => 'CodingPage',
+            'analysis.show' => 'AnalysisPage',
+        ] as $route => $component) {
+            $this->actingAs($this->user)
+                ->get(route($route, ['project' => $this->project->id]))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component($component)
+                    ->has('variables', 1)
+                    ->where('variables.0.name', 'Interview phase')
+                    ->where('sources.0.variables.transcription_job_status', 'processing')
+                );
+        }
+    }
+
     public function test_index_transforms_source_metadata()
     {
         $htmlPath = $this->testFilePath.'/meta.html';

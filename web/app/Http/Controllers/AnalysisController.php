@@ -75,8 +75,7 @@ class AnalysisController extends Controller
             })
             ->get();
 
-        // get all variables
-        $variables = Variable::where('project_id', $project->id)->get();
+        $variables = Variable::where('project_id', $project->id)->withoutTranscriptionMetadata()->get();
 
         return Inertia::render('AnalysisPage', [
             'sources' => $sources,
