@@ -2,7 +2,6 @@ import { reactive, toRaw, toRefs } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { Selections } from './Selections.js';
 import { Codes } from '../../../domain/codes/Codes.js';
-import { randomUUID } from '../../../utils/random/randomUUID.js';
 
 const state = reactive({
   selected: null,
@@ -26,29 +25,12 @@ export const useSelections = () => {
       return;
     }
 
-    // XXX: we have to reference the raw code
-    // in order to have inertia preserve the state
-    const rawCode = toRaw(code);
     const start = index;
     const end = start + length;
-
-    // optimistic UI
-    // we add the selection on the ui,
-    // even if we don't know if it will work out
-    // and remove it only in case it didn't work
-    const selection = {
-      id: randomUUID(),
-      start,
-      end,
-      length,
-      text,
-      code: rawCode,
-    };
-
     const { response, error } = await Selections.store({
-      projectId: projectId,
-      sourceId: source.id,
-      code: rawCode,
+      projectId,
+      sourceId,
+      code,
       start,
       end,
       text,
@@ -57,14 +39,29 @@ export const useSelections = () => {
     if (error) throw error;
     if (response.status >= 400) throw new Error(response.data.message);
 
-    const s = response.data.selection;
-    selection.id = s.id; // update missing id
-
-    selectionStore.add(selection);
-    if (!code.text) {
-      code.text = [];
+    // Code creation can pass a raw object, and a source refresh can replace it.
+    let storedCode;
+    try {
+      storedCode = codeStore.entry(code.id);
+    } catch {
+      // A successful save can outlive the code's presence in this store.
+      storedCode = code;
     }
-    code.text.push(selection);
+    const selection = {
+      id: response.data.selection.id,
+      start,
+      end,
+      length,
+      text,
+      code: toRaw(storedCode), // Keep the selection serializable for Inertia.
+    };
+    const [added] = selectionStore.add(selection);
+    if (!added) {
+      return toRaw(selectionStore.entry(selection.id));
+    }
+
+    storedCode.text ??= [];
+    storedCode.text.push(selection);
     return selection;
   };
   const deleteSelection = async (selection) => {
